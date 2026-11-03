@@ -58,7 +58,7 @@ def main() -> int:
             stdin=subprocess.DEVNULL,
             stdout=terminal,
             stderr=terminal,
-            env={**os.environ, "MYTRUV_CONFIG_DIR": config_dir, "COLUMNS": "200"},
+            env={**os.environ, "CHECKRMONEY_CONFIG_DIR": config_dir, "COLUMNS": "200"},
         )
         os.close(terminal)
 
