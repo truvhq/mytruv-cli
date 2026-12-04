@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from mytruv_cli import __version__
 from mytruv_cli.auth.store import get_valid_token, needs_refresh
 from mytruv_cli.config.constants import EXIT_ERROR, EXIT_PRO_REQUIRED, UPGRADE_URL
@@ -28,12 +30,20 @@ class ProRequired(APIError):
 
     exit_code = EXIT_PRO_REQUIRED
 
-    def __init__(self) -> None:
+    def __init__(self, upgrade_url: str = UPGRADE_URL) -> None:
         super().__init__(
             402,
             "pro_required",
-            f"The MyTruv CLI and MCP server need MyTruv Pro. Upgrade or start a free trial at {UPGRADE_URL}",
+            f"The MyTruv CLI and MCP server need MyTruv Pro. Upgrade or start a free trial at {upgrade_url}",
         )
+
+
+def _upgrade_url(server_url: str) -> str:
+    """Subscription page of the web app paired with the API host: api.X -> app.X, api-dev.X -> app-dev.X."""
+    label, _, domain = (urlsplit(server_url).hostname or "").partition(".")
+    if label in ("api", "api-dev") and domain:
+        return f"https://{label.replace('api', 'app', 1)}.{domain}/settings/subscription"
+    return UPGRADE_URL
 
 
 class NetworkError(Exception):
@@ -150,7 +160,7 @@ class TruvClient:
             raise AuthRequired
 
         if resp.status_code == 402:
-            raise ProRequired
+            raise ProRequired(_upgrade_url(self._server_url))
 
         if resp.status_code >= 400:
             error = "api_error"

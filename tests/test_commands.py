@@ -416,15 +416,25 @@ def test_pro_required_error(mock_cls: MagicMock, runner: CliRunner) -> None:
     assert "https://app.mytruv.com/settings/subscription" in data["message"]
 
 
-def test_client_raises_pro_required_on_402() -> None:
+@pytest.mark.parametrize(
+    ("server_url", "upgrade_url"),
+    [
+        ("https://api.mytruv.com", "https://app.mytruv.com/settings/subscription"),
+        ("https://api-dev.checkrmoney.com", "https://app-dev.checkrmoney.com/settings/subscription"),
+        ("http://localhost:8000", "https://app.mytruv.com/settings/subscription"),
+    ],
+)
+def test_client_raises_pro_required_on_402(server_url: str, upgrade_url: str) -> None:
     from mytruv_cli.client.api import ProRequired, TruvClient
 
-    client = TruvClient()
+    with patch("mytruv_cli.client.api.get_server_url", return_value=server_url):
+        client = TruvClient()
     client._get_access_token = MagicMock(return_value="token")
     client._client.request = MagicMock(return_value=MagicMock(status_code=402))
 
-    with pytest.raises(ProRequired):
+    with pytest.raises(ProRequired) as exc:
         client.get_user()
+    assert exc.value.message.endswith(f"at {upgrade_url}")
 
 
 @patch("mytruv_cli.commands.auth.TruvClient")
