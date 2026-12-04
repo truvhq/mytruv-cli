@@ -213,3 +213,9 @@ class TestWorkflowReleaseJob:
         files = release_step["with"]["files"]
         assert "*.tar.gz" in files
         assert "*.sha256" in files
+
+    def test_release_marks_hyphenated_tags_as_prerelease(self, workflow):
+        """v1.2.0-beta.1 must not become the latest release the installer picks."""
+        steps = workflow["jobs"]["release"]["steps"]
+        release_step = next(s for s in steps if "action-gh-release" in s.get("uses", ""))
+        assert release_step["with"]["prerelease"] == "${{ contains(github.ref_name, '-') }}"
