@@ -245,6 +245,41 @@ class TestInstallScriptFlow:
         )
 
 
+class TestInstallExistingBinary:
+    """check_existing_binary must not replace a 'money' that isn't ours."""
+
+    @staticmethod
+    def _fake_binary(dir_path, version_output):
+        path = Path(dir_path) / "money"
+        path.write_text(f"#!/bin/sh\necho '{version_output}'\n")
+        path.chmod(0o755)
+        return path
+
+    def test_missing_binary_passes(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = _source_and_run(f'check_existing_binary "{tmpdir}/money"')
+            assert result.returncode == 0
+
+    def test_own_binary_passes(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = self._fake_binary(tmpdir, "money, version 1.2.0")
+            result = _source_and_run(f'check_existing_binary "{path}"')
+            assert result.returncode == 0
+
+    def test_foreign_binary_aborts(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = self._fake_binary(tmpdir, "some other money tool 3.1")
+            result = _source_and_run(f'check_existing_binary "{path}"')
+            assert result.returncode != 0
+            assert "FORCE=1" in result.stderr
+
+    def test_force_replaces_foreign_binary(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = self._fake_binary(tmpdir, "some other money tool 3.1")
+            result = _source_and_run(f'FORCE=1; check_existing_binary "{path}"')
+            assert result.returncode == 0
+
+
 class TestInstallFailurePaths:
     """Test failure branches in install.sh."""
 

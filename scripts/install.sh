@@ -21,6 +21,8 @@ main() {
         exit 1
     fi
 
+    check_existing_binary "${INSTALL_DIR}/${BINARY_NAME}"
+
     # Create INSTALL_DIR if missing, with sudo fallback for system paths.
     if [ ! -d "$INSTALL_DIR" ]; then
         if ! mkdir -p "$INSTALL_DIR" 2>/dev/null; then
@@ -107,6 +109,20 @@ main() {
             echo "  export PATH=\"${INSTALL_DIR}:\$PATH\""
             ;;
     esac
+}
+
+# Refuse to replace a 'money' that is not ours, unless FORCE=1.
+check_existing_binary() {
+    target="$1"
+    if [ ! -e "$target" ] || [ "${FORCE:-}" = "1" ]; then
+        return 0
+    fi
+    case "$("$target" --version </dev/null 2>/dev/null || true)" in
+        "${BINARY_NAME}, version "*) return 0 ;;
+    esac
+    echo "Error: ${target} already exists and is not the Money by Checkr CLI." >&2
+    echo "Remove it, choose another INSTALL_DIR, or set FORCE=1 to replace it." >&2
+    exit 1
 }
 
 detect_os() {

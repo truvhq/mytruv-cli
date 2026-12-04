@@ -24,7 +24,7 @@ Or with [uv](https://docs.astral.sh/uv/):
 uv tool install git+https://github.com/truvhq/checkrmoney-cli.git
 ```
 
-Installs to `~/.local/bin` by default. Linux binaries need glibc 2.35+ (Ubuntu 22.04, Debian 12, RHEL 9). The binary is a self-extracting bundle that unpacks to `~/.cache/nuitka-onefile/` on first run; set `NUITKA_ONEFILE_TEMPDIR` to override if `$HOME` is read-only.
+Installs to `~/.local/bin` by default. If that folder already has a `money` that isn't this CLI, the installer stops instead of replacing it; set `FORCE=1` to replace it anyway. Linux binaries need glibc 2.35+ (Ubuntu 22.04, Debian 12, RHEL 9). The binary is a self-extracting bundle that unpacks to `~/.cache/nuitka-onefile/` on first run; set `NUITKA_ONEFILE_TEMPDIR` to override if `$HOME` is read-only.
 
 To uninstall:
 
